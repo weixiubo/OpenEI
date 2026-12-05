@@ -8,6 +8,8 @@ import argparse
 import json
 import logging
 import shutil
+import sys
+import tempfile
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -144,13 +146,48 @@ def _cmd_skill_create(args: argparse.Namespace) -> int:
 
 
 def _cmd_skill_install(args: argparse.Namespace) -> int:
-    src = Path(args.package)
+    src = Path(args.package).absolute()
     dst_root = Path.home() / ".openei" / "skills"
-    dst_root.mkdir(parents=True, exist_ok=True)
     dst = dst_root / src.name
-    if dst.exists():
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst)
+    staging = None
+    keep_backup = False
+    try:
+        if not src.is_dir():
+            raise OSError(f"技能包目录不存在: {src}")
+        if dst_root.resolve().is_relative_to(src.resolve()):
+            raise OSError("不能从包含安装目录的目录安装技能包")
+        if dst.is_symlink() or (dst.exists() and not dst.is_dir()):
+            raise OSError(f"安装目标必须是普通目录: {dst}")
+
+        dst_root.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(dir=dst_root, prefix=".install-"))
+        candidate = staging / "package"
+        backup = staging / "previous"
+        shutil.copytree(src, candidate)
+        errors = SkillRegistry.validate_package(candidate)
+        if errors:
+            print(f"技能包校验失败: {'; '.join(errors)}", file=sys.stderr)
+            return 1
+
+        if dst.exists():
+            dst.rename(backup)
+        try:
+            candidate.rename(dst)
+        except OSError:
+            if backup.exists():
+                try:
+                    backup.rename(dst)
+                except OSError:
+                    keep_backup = True
+                    print(f"无法恢复原技能包，备份保留在: {backup}", file=sys.stderr)
+            raise
+    except OSError as exc:
+        print(f"技能包安装失败: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        if staging is not None and not keep_backup:
+            shutil.rmtree(staging, ignore_errors=True)
+
     print(f"技能包已安装: {dst}")
     return 0
 

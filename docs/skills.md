@@ -80,6 +80,14 @@ python -m openei skill validate my_skills --report reports/my_skills.md
 
 生成的 `skill.yaml` 可以直接校验和加载，再按机器人能力补充技能名称、标签、风险等级和硬件元数据。
 
+## 安装技能包
+
+```bash
+python -m openei skill install my_skills
+```
+
+安装目录为 `~/.openei/skills/`，以源目录名命名。替换同名技能包前，安装命令会先复制并校验新包。复制或校验失败时，原技能包保持不变。
+
 ## 内置技能包
 
 内置动作数据会被包装为统一的 `Skill`：

@@ -69,3 +69,76 @@ def test_quickstart_reports_failure_with_no_matching_skill(monkeypatch, tmp_path
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli, "build_default_registry", SkillRegistry)
     assert cli.main(["quickstart", "--task", "执行 10 秒"]) == 1
+
+
+def test_skill_install_rejects_invalid_replacement_without_losing_previous(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    source = tmp_path / "source" / "sample"
+    invalid = tmp_path / "invalid" / "sample"
+    invalid.mkdir(parents=True)
+    (invalid / "skill.yaml").write_text("not a valid skill pack", encoding="utf-8")
+    assert cli_main(["skill", "create", str(source)]) == 0
+    assert cli_main(["skill", "install", str(source)]) == 0
+    installed = home / ".openei" / "skills" / "sample" / "skill.yaml"
+    original = installed.read_bytes()
+
+    assert cli_main(["skill", "install", str(invalid)]) != 0
+    assert installed.read_bytes() == original
+
+
+def test_skill_install_keeps_previous_package_when_copy_fails(tmp_path, monkeypatch):
+    from openei import cli
+
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    source = tmp_path / "source" / "sample"
+    assert cli_main(["skill", "create", str(source)]) == 0
+    assert cli_main(["skill", "install", str(source)]) == 0
+    installed = home / ".openei" / "skills" / "sample" / "skill.yaml"
+    original = installed.read_bytes()
+
+    def fail_copy(*args, **kwargs):
+        raise OSError("copy failed")
+
+    monkeypatch.setattr(cli.shutil, "copytree", fail_copy)
+    assert cli_main(["skill", "install", str(source)]) != 0
+    assert installed.read_bytes() == original
+
+
+def test_skill_install_restores_previous_package_when_publish_fails(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    source = tmp_path / "source" / "sample"
+    assert cli_main(["skill", "create", str(source)]) == 0
+    assert cli_main(["skill", "install", str(source)]) == 0
+    installed = home / ".openei" / "skills" / "sample" / "skill.yaml"
+    original = installed.read_bytes()
+    rename = Path.rename
+
+    def fail_publish(path, target):
+        if path.name == "package":
+            raise OSError("publish failed")
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", fail_publish)
+    assert cli_main(["skill", "install", str(source)]) == 1
+    assert installed.read_bytes() == original
+    assert sorted(p.name for p in installed.parent.parent.iterdir()) == ["sample"]
+
+
+def test_skill_install_replaces_a_valid_existing_package(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    source = tmp_path / "sample"
+    assert cli_main(["skill", "create", str(source)]) == 0
+    assert cli_main(["skill", "install", str(source)]) == 0
+    manifest = source / "skill.yaml"
+    update = json.loads(manifest.read_text(encoding="utf-8"))
+    update["version"] = "2.0.0"
+    manifest.write_text(json.dumps(update), encoding="utf-8")
+
+    assert cli_main(["skill", "install", str(source)]) == 0
+    installed = home / ".openei" / "skills" / "sample" / "skill.yaml"
+    assert json.loads(installed.read_text(encoding="utf-8"))["version"] == "2.0.0"
+    assert sorted(p.name for p in installed.parent.parent.iterdir()) == ["sample"]
