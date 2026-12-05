@@ -32,3 +32,20 @@ jobs:
           python -m openei adapter test --adapter http --url mock://robot --report reports/adapter_http.md
           python -m openei adapter test --adapter mqtt --broker mock://local --report reports/adapter_mqtt.md
           python -m openei replay logs/openei_audit.jsonl --report reports/replay.md
+      - name: Run quickstart from an installed wheel
+        run: |
+          smoke_dir="$(mktemp -d "${RUNNER_TEMP}/openei-wheel.XXXXXX")"
+          python -m pip wheel --no-deps --wheel-dir "$smoke_dir/dist" .
+          python -m venv "$smoke_dir/venv"
+          "$smoke_dir/venv/bin/python" -m pip install "$smoke_dir"/dist/openei-*.whl
+          mkdir "$smoke_dir/outside"
+          cd "$smoke_dir/outside"
+          "$smoke_dir/venv/bin/openei" quickstart --adapter sim --provider rule --task "执行 10 秒" --report quickstart.json
+          "$smoke_dir/venv/bin/python" - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("quickstart.json").read_text(encoding="utf-8"))
+          assert report["success"] is True
+          assert report["skills"]
+          PY
