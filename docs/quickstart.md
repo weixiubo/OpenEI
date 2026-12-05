@@ -5,8 +5,10 @@
 ## 1. 安装依赖
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -e .
 ```
+
+建议在 Python 3.10 或更高版本的虚拟环境中，从仓库根目录执行安装。模拟器不依赖 PortAudio 或 PyAudio。只有需要麦克风输入时，才需安装系统的 PortAudio，再运行 `python -m pip install -e '.[audio]'`。
 
 ## 2. 运行模拟器
 

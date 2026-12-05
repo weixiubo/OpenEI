@@ -19,9 +19,11 @@ flowchart LR
 默认规则模式无需模型密钥或实体硬件，可直接运行完整任务闭环：
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -e .
 python -m openei quickstart --task "执行 10 秒" --report reports/quickstart.md
 ```
+
+模拟器不需要音频依赖。接入麦克风时，先按操作系统安装 PortAudio，再运行 `python -m pip install -e '.[audio]'`。
 
 示例输出：
 
