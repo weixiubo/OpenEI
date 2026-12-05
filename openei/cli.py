@@ -71,7 +71,7 @@ def _cmd_quickstart(args: argparse.Namespace) -> int:
     report = runtime.run_image(args.image, task=args.task) if args.image else runtime.run_text(args.task)
     print_report(report)
     write_report(args.report, "OpenEI 运行报告", runtime_payload(report), runtime_markdown(report))
-    return 0
+    return 0 if report.result.success else 1
 
 
 def _cmd_run(args: argparse.Namespace) -> int:

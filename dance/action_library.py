@@ -63,10 +63,7 @@ class ActionLibrary:
         Args:
             csv_file: CSV 动作文件路径（相对于项目根目录）
         """
-        if csv_file is None:
-            csv_file = "data/actions.csv"
-        
-        self.csv_path = settings.project_root / csv_file
+        self.csv_path = settings.data_dir / "actions.csv" if csv_file is None else settings.project_root / csv_file
         self.actions: List[DanceAction] = []
         self.action_map: Dict[str, DanceAction] = {}
         

@@ -60,3 +60,12 @@ def test_template_create_commands(tmp_path):
     assert cli_main(["adapter", "create", str(adapter_dir), "--kind", "mqtt"]) == 0
     adapter_code = (adapter_dir / "adapter.py").read_text(encoding="utf-8")
     assert "mqtt-template" in adapter_code
+
+
+def test_quickstart_reports_failure_with_no_matching_skill(monkeypatch, tmp_path):
+    from openei import cli
+    from openei.skills import SkillRegistry
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "build_default_registry", SkillRegistry)
+    assert cli.main(["quickstart", "--task", "执行 10 秒"]) == 1

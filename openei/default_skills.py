@@ -59,7 +59,7 @@ def build_default_registry(actions_file: Optional[str] = None) -> SkillRegistry:
     library = ActionLibrary(actions_file)
     for action in library.get_all_actions():
         registry.register(create_action_skill(action))
-    packages_root = settings.project_root / "skill_packages"
+    packages_root = settings.resource_root / "skill_packages"
     if packages_root.exists():
         for manifest in sorted(packages_root.glob("*/skill.yaml")):
             try:

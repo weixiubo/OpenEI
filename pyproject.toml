@@ -27,3 +27,10 @@ openei = "openei.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["openei*", "config*", "core*", "dance*", "voice*", "utils*"]
+
+[tool.setuptools.data-files]
+"share/openei/data" = ["data/actions.csv"]
+"share/openei/skill_packages/base_motion" = ["skill_packages/base_motion/skill.yaml"]
+"share/openei/skill_packages/cruise_pack" = ["skill_packages/cruise_pack/skill.yaml"]
+"share/openei/skill_packages/gesture_pack" = ["skill_packages/gesture_pack/skill.yaml"]
+"share/openei/skill_packages/vision_trigger_pack" = ["skill_packages/vision_trigger_pack/skill.yaml"]
