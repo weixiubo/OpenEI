@@ -22,7 +22,9 @@ from openei.cli import main as cli_main
 
 
 def test_standard_modalities_and_rule_provider_image_task():
-    event = PerceptionEvent.image("examples/image_input/scene.jpg", prompt="根据画面执行安全动作")
+    sample = Path(__file__).resolve().parents[1] / "examples/image_input/scene.jpg"
+    assert sample.is_file(), "The documented image example must ship with the source"
+    event = PerceptionEvent.image(str(sample), prompt="根据画面执行安全动作")
     task = RuleModelProvider().parse_event(event)
 
     assert event.modality == Modality.IMAGE.value

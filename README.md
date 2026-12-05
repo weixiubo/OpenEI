@@ -53,7 +53,7 @@ OpenEI 快速验证模拟器
 SERIAL_PORT=/dev/ttyUSB0 python -m openei run --adapter serial --task "执行 10 秒"
 ```
 
-视觉输入样例：
+视觉输入样例（使用随源码附带的合成图片；离线规则模式只验证图像事件处理流程，不识别画面内容）：
 
 ```bash
 python -m openei quickstart --image examples/image_input/scene.jpg --task "根据画面执行安全动作" --report reports/image.md
