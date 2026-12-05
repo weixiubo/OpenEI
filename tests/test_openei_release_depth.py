@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from openei import (
     AuditLogger,
     OpenAICompatibleModelProvider,
@@ -111,3 +113,19 @@ def test_cli_robot_contract_and_replay(tmp_path, capsys):
 
     assert cli_main(["replay", str(audit_path)]) == 0
     assert "审计事件数" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("content", [None, b"not json\n", b"null\n", b"\xff\n"])
+def test_cli_replay_rejects_unreadable_or_invalid_log(tmp_path, capsys, content):
+    audit_path = tmp_path / "audit.jsonl"
+    report_path = tmp_path / "replay.md"
+    report_path.write_text("previous report", encoding="utf-8")
+    if content is not None:
+        audit_path.write_bytes(content)
+
+    assert cli_main(["replay", str(audit_path), "--report", str(report_path)]) == 1
+    output = capsys.readouterr()
+    assert "无法回放审计日志" in output.err
+    assert str(audit_path) in output.err
+    assert output.out == ""
+    assert report_path.read_text(encoding="utf-8") == "previous report"

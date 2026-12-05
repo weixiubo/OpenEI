@@ -19,7 +19,7 @@ from .default_skills import build_default_registry
 from .events import PerceptionEvent
 from .providers import OpenAICompatibleModelProvider, RuleModelProvider
 from .quickstart import print_report
-from .replay import print_replay
+from .replay import summarize_replay
 from .reports import (
     contract_markdown,
     contract_payload,
@@ -303,11 +303,14 @@ def _cmd_robot_show(args: argparse.Namespace) -> int:
 
 
 def _cmd_replay(args: argparse.Namespace) -> int:
-    from .replay import summarize_replay
-
-    lines = summarize_replay(args.path)
+    try:
+        lines = summarize_replay(args.path, missing_ok=False)
+    except (OSError, ValueError) as exc:
+        print(f"无法回放审计日志 {args.path}：{exc}", file=sys.stderr)
+        return 1
     write_report(args.report, "审计回放报告", replay_payload(args.path, lines), replay_markdown(args.path, lines))
-    print_replay(args.path)
+    for line in lines:
+        print(line)
     return 0
 
 

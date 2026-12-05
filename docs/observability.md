@@ -24,6 +24,8 @@ logs/openei_audit.jsonl
 python -m openei replay logs/openei_audit.jsonl --report reports/replay.md
 ```
 
+日志不存在、无法读取或 JSONL 行无效时，命令会报错并返回非零状态，不会覆盖已有报告。
+
 输出会按时间顺序展示任务解析、技能序列、技能完成、任务结果、失败原因和恢复动作。回放只读取日志，不重新执行任务，也不会触发硬件。
 
 需要在代码中读取日志时，可以使用：

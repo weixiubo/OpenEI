@@ -43,12 +43,29 @@ class AuditLogger:
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    def read_events(self) -> List[Dict[str, Any]]:
-        if not self.path.exists():
-            return []
-        return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines() if line]
+    def read_events(self, *, missing_ok: bool = True) -> List[Dict[str, Any]]:
+        try:
+            source = self.path.open(encoding="utf-8")
+        except FileNotFoundError:
+            if missing_ok:
+                return []
+            raise
+
+        events = []
+        with source:
+            for number, line in enumerate(source, 1):
+                if not line.strip():
+                    continue
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"第 {number} 行不是有效的 JSON：{exc.msg}") from exc
+                if not isinstance(event, dict):
+                    raise ValueError(f"第 {number} 行的审计事件必须是 JSON 对象")
+                events.append(event)
+        return events
 
 
-def replay_events(path: str | Path) -> Iterable[Dict[str, Any]]:
+def replay_events(path: str | Path, *, missing_ok: bool = True) -> Iterable[Dict[str, Any]]:
     logger = AuditLogger(path, enabled=False)
-    yield from logger.read_events()
+    yield from logger.read_events(missing_ok=missing_ok)

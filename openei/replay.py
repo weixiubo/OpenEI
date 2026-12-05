@@ -5,14 +5,14 @@ Audit log replay utilities.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Iterable, List
+from typing import Dict, List
 
 from .audit import replay_events
 
 
-def summarize_replay(path: str | Path) -> List[str]:
+def summarize_replay(path: str | Path, *, missing_ok: bool = True) -> List[str]:
     lines: List[str] = []
-    events = list(replay_events(path))
+    events = list(replay_events(path, missing_ok=missing_ok))
     if not events:
         return [f"没有可回放的审计事件: {path}"]
 
